@@ -142,8 +142,7 @@ final class LlmsTxtBundle extends AbstractBundle
     #[Override]
     public function loadExtension(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
     {
-        // ReflectionClass|ReflectionMethod: Symfony reads the targets from this type, PHPStan's stub only knows Reflector
-        // @phpstan-ignore argument.type
+        // ReflectionClass|ReflectionMethod: Symfony reads the targets from this type (ignored in phpstan.neon before 8.2)
         $builder->registerAttributeForAutoconfiguration(AsLlmsTxtLinkProvider::class, static function (ChildDefinition $definition, AsLlmsTxtLinkProvider $attribute, ReflectionClass|ReflectionMethod $reflector): void {
             $definition->addTag(LinkProviderPass::TAG, [
                 'section' => $attribute->section,

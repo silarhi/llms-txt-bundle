@@ -51,6 +51,14 @@ parameters:
             message: '#is_callable#'
             count: 1
             reportUnmatched: false
+        # Symfony reads the targets of an autoconfigured attribute from the type of the reflector parameter: 8.2 accepts
+        # ReflectionClass|ReflectionMethod there, older versions (7.4, the matrix job on PHP 8.2) only Reflector
+        -
+            identifier: argument.type
+            path: src/LlmsTxtBundle.php
+            message: '#registerAttributeForAutoconfiguration#'
+            count: 1
+            reportUnmatched: false
         # the parent leaves its ReflectionClass without a type: a ReflectionClass<object> @param is not contravariant
         -
             identifier: missingType.generics
