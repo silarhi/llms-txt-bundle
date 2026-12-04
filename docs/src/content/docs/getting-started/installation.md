@@ -11,8 +11,8 @@ sidebar:
 - Symfony 6.4, 7.x or 8.x
 - `symfony/framework-bundle` to register the bundle: the package does not install it, and the generator, the renderers
   and the dumpers work without it, see [Without the bundle](#without-the-bundle)
-- `symfony/console` for the `llms-txt:dump` command, `symfony/twig-bundle` for the Twig functions, `symfony/web-link`
-  for the `Link` header of `discovery.link_header`
+- `symfony/console` for the `llms-txt:dump` and `debug:llms-txt` commands, `symfony/twig-bundle` for the Twig
+  functions, `symfony/web-link` for the `Link` header of `discovery.link_header`
 
 ## Installation
 
@@ -20,7 +20,10 @@ sidebar:
 composer require silarhi/llms-txt-bundle
 ```
 
-Register the bundle if Flex did not:
+With Flex, the recipe registers the bundle, imports its routes and creates `config/packages/llms_txt.yaml` with a
+placeholder `title`: replace it with the name of your site.
+
+Without Flex, register the bundle:
 
 ```php
 // config/bundles.php
@@ -30,13 +33,43 @@ return [
 ];
 ```
 
-Import the route serving `/llms.txt`:
+Set the `title`, the H1 of the file: without it, `GET /llms.txt` throws a `MissingTitleException`, unless an
+[event listener](/guides/event-listener/) sets it.
+
+```yaml
+# config/packages/llms_txt.yaml
+llms_txt:
+    title: 'My Website'
+```
+
+Import the routes serving `/llms.txt` and `/llms-full.txt` (which answers 404 until [enabled](/guides/llms-full/)):
 
 ```yaml
 # config/routes/llms_txt.yaml
 llms_txt:
     resource: '@LlmsTxtBundle/config/routes.php'
 ```
+
+Every other option has a default: see the [configuration reference](/getting-started/configuration/).
+
+## Your first llms.txt
+
+```yaml
+# config/packages/llms_txt.yaml
+llms_txt:
+    title: 'SILARHI'
+    summary: 'Web and mobile applications, from design to maintenance.'
+```
+
+```php
+use Silarhi\LlmsTxtBundle\Routing\LlmsTxtEntry;
+
+#[Route('/contact', name: 'contact', options: ['llms_txt' => new LlmsTxtEntry(title: 'Contact')])]
+public function contact(): Response
+```
+
+`GET /llms.txt` now lists the contact page. Add the pages of your database from
+[a link provider](/guides/link-providers/), or dump the file with `php bin/console llms-txt:dump`.
 
 ## Without the bundle
 
