@@ -1,0 +1,114 @@
+---
+title: Services
+description: The service IDs, autowiring aliases and interfaces of the LLMs.txt Bundle, its constants and its exceptions.
+sidebar:
+    order: 4
+---
+
+import Since from '@silarhi/docs-kit/components/Since.astro'
+
+## Services
+
+Every service is private except the controllers: inject the others, through their autowiring alias when they have one.
+
+| Service ID                           | Class                     | Autowiring           | Registered                                                                   |
+| ------------------------------------ | ------------------------- | -------------------- | ---------------------------------------------------------------------------- |
+| `llms_txt.generator`                 | `Generator`               | `GeneratorInterface` | Always                                                                       |
+| `llms_txt.renderer`                  | `MarkdownRenderer`        | `RendererInterface`  | Always                                                                       |
+| `llms_txt.dumper`                    | `Dumper`                  | `DumperInterface`    | Always                                                                       |
+| `llms_txt.full_renderer`             | `FullMarkdownRenderer`    |                      | <Since version="1.5" /> Always                                               |
+| `llms_txt.full_dumper`               | `Dumper`                  |                      | <Since version="1.5" /> With `full.enabled`                                  |
+| `llms_txt.url_generator`             | `UrlGenerator`            |                      | Always                                                                       |
+| `llms_txt.controller`                | `LlmsTxtController`       |                      | Always, public                                                               |
+| `llms_txt.full_controller`           | `LlmsTxtController`       |                      | <Since version="1.5" /> Always, public: answers `404` without `full.enabled` |
+| `llms_txt.route_options_listener`    | `RouteOptionsListener`    |                      | Always                                                                       |
+| `llms_txt.markdown_routes`           | `MarkdownRoutes`          |                      | <Since version="1.5" /> With `markdown_versions.enabled`                     |
+| `llms_txt.markdown_version_listener` | `MarkdownVersionListener` |                      | <Since version="1.5" /> With `markdown_versions.enabled`                     |
+| `llms_txt.discovery_link_listener`   | `DiscoveryLinkListener`   |                      | With `discovery.link_header`                                                 |
+| `llms_txt.dump_command`              | `DumpCommand`             |                      | With `symfony/console`                                                       |
+| `llms_txt.debug_command`             | `DebugCommand`            |                      | <Since version="1.5" /> With `symfony/console`                               |
+| `llms_txt.twig_extension`            | `LlmsTxtExtension`        |                      | With `twig/twig`                                                             |
+
+The classes are in the `Silarhi\LlmsTxtBundle` namespace: `Service\Generator`, `Controller\LlmsTxtController`…
+
+## Interfaces
+
+The controllers and commands take the services by ID: to change what they use, decorate the service rather than
+aliasing its interface to your own.
+
+| Interface                    | Method                                    | Description                                                                                                                                                                                  |
+| ---------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Service\GeneratorInterface` | `generate(): Document`                    | Builds a new document, filled by the `LlmsTxtPopulateEvent` listeners                                                                                                                        |
+| `Service\RendererInterface`  | `render(Document $document): iterable`    | The file, chunk by chunk, the links read while the chunks are. Throws `MissingTitleException` before any chunk                                                                               |
+| `Service\DumperInterface`    | `dump(?string $directory = null): string` | Writes the file into the directory, `llms_txt.dump_directory` by default, and returns its path. Throws `MissingTitleException` before writing, `IOException` when the file cannot be written |
+
+```php
+// src/Llms/TimedGenerator.php
+namespace App\Llms;
+
+use Psr\Log\LoggerInterface;
+use Silarhi\LlmsTxtBundle\Model\Document;
+use Silarhi\LlmsTxtBundle\Service\GeneratorInterface;
+use Symfony\Component\DependencyInjection\Attribute\AsDecorator;
+use Symfony\Component\DependencyInjection\Attribute\AutowireDecorated;
+
+#[AsDecorator('llms_txt.generator')]
+final readonly class TimedGenerator implements GeneratorInterface
+{
+    public function __construct(
+        #[AutowireDecorated]
+        private GeneratorInterface $inner,
+        private LoggerInterface $logger,
+    ) {
+    }
+
+    public function generate(): Document
+    {
+        $start = microtime(true);
+        $document = $this->inner->generate();
+        $this->logger->info('llms.txt listeners ran in {duration} ms.', ['duration' => round((microtime(true) - $start) * 1000)]);
+
+        return $document;
+    }
+}
+```
+
+The links added with `addLinks()` are read later, while the file is rendered: this measures the listeners only.
+
+## Tags
+
+| Tag                      | Description                                                                                                                      |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `llms_txt.link_provider` | <Since version="1.5" /> A [link provider](/reference/attributes/#the-llms_txtlink_provider-tag): `section`, `method`, `priority` |
+
+## Constants
+
+<Since version="1.6" /> `Silarhi\LlmsTxtBundle\LlmsTxt` holds the names of the files, routes and format. `LlmsTxtBundle`
+repeats them, but loading the bundle class needs `symfony/dependency-injection`.
+
+| Constant                   | Value             |
+| -------------------------- | ----------------- |
+| `LlmsTxt::FILENAME`        | `'llms.txt'`      |
+| `LlmsTxt::ROUTE`           | `'llms_txt'`      |
+| `LlmsTxt::FULL_FILENAME`   | `'llms-full.txt'` |
+| `LlmsTxt::FULL_ROUTE`      | `'llms_txt_full'` |
+| `LlmsTxt::MARKDOWN_FORMAT` | `'md'`            |
+
+## Exceptions
+
+The exceptions of the bundle are in the `Silarhi\LlmsTxtBundle\Exception` namespace, and implement its
+`LlmsTxtExceptionInterface`.
+
+| Exception                                              | Extends                    | Thrown when                                                                               |
+| ------------------------------------------------------ | -------------------------- | ----------------------------------------------------------------------------------------- |
+| `MissingTitleException`                                | `LogicException`           | The document has no title, before anything is rendered or written                         |
+| `InvalidRouteOptionException`                          | `InvalidArgumentException` | An invalid `llms_txt` route option: see [errors](/reference/attributes/#errors)           |
+| `InvalidLinkProviderException` <Since version="1.5" /> | `InvalidArgumentException` | An invalid `llms_txt.link_provider` tag, or a provider returning anything but an iterable |
+
+The bundle also lets these through:
+
+| Exception                                                      | Thrown when                                                           |
+| -------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `Symfony\Component\Filesystem\Exception\IOException`           | `DumperInterface::dump()` cannot write the directory or the file      |
+| `Symfony\Component\HttpKernel\Exception\NotFoundHttpException` | `GET /llms-full.txt` without `full.enabled`                           |
+| `LogicException`                                               | The container builds with `discovery.link_header` but without WebLink |

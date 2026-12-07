@@ -5,6 +5,10 @@ sidebar:
     order: 4
 ---
 
+:::note[Added in 1.5]
+`llms-full.txt`, the `full` option and the `content` of a `Link`.
+:::
+
 `llms.txt` lists the pages; `llms-full.txt` holds their content, for the agents that read the whole site at once. It has
 no formal spec: the bundle follows the files in the wild, the header of `llms.txt` then each page under its title and
 its source URL.
@@ -20,17 +24,39 @@ llms_txt:
 The `content` of a `Link` is the Markdown of its page. It is only rendered in `llms-full.txt`: `llms.txt` ignores it.
 
 ```php
-#[AsLlmsTxtLinkProvider(section: 'Blog')]
-public function posts(): iterable
+// src/Llms/BlogLinks.php
+namespace App\Llms;
+
+use App\Repository\PostRepository;
+use Silarhi\LlmsTxtBundle\Attribute\AsLlmsTxtLinkProvider;
+use Silarhi\LlmsTxtBundle\Model\Link;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Twig\Environment;
+
+final readonly class BlogLinks
 {
-    foreach ($this->postRepository->findPublished() as $post) {
-        yield new Link(
-            $this->urlGenerator->generate('post_show', ['slug' => $post->getSlug()], UrlGeneratorInterface::ABSOLUTE_URL),
-            $post->getTitle(),
-            $post->getSummary(),
-            // a closure: only called when llms-full.txt is rendered, not for llms.txt
-            content: fn (): string => $this->twig->render('post/show.md.twig', ['post' => $post]),
-        );
+    public function __construct(
+        private UrlGeneratorInterface $urlGenerator,
+        private PostRepository $postRepository,
+        private Environment $twig,
+    ) {
+    }
+
+    /**
+     * @return iterable<Link>
+     */
+    #[AsLlmsTxtLinkProvider(section: 'Blog')]
+    public function posts(): iterable
+    {
+        foreach ($this->postRepository->findBy(['published' => true]) as $post) {
+            yield new Link(
+                $this->urlGenerator->generate('post_show', ['slug' => $post->getSlug()], UrlGeneratorInterface::ABSOLUTE_URL),
+                $post->getTitle(),
+                $post->getSummary(),
+                // a closure: only called when llms-full.txt is rendered, not for llms.txt
+                content: fn (): string => $this->twig->render('post/show.md.twig', ['post' => $post]),
+            );
+        }
     }
 }
 ```
@@ -48,19 +74,19 @@ page is written. The closure only saves the work of building the content when `l
 ## The file
 
 ```md
-# Example
+# Acme
 
-> An example site.
+> Hiking and camping gear, shipped from Lyon.
 
-# First post
+# Choosing a tent
 
-Source: https://example.com/blog/first-post
+Source: https://example.com/blog/choosing-a-tent
 
 The Markdown of the page…
 
-# Second post
+# Packing for a weekend
 
-Source: https://example.com/blog/second-post
+Source: https://example.com/blog/packing-for-a-weekend
 
 …
 ```

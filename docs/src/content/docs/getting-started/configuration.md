@@ -1,37 +1,49 @@
 ---
 title: Configuration
-description: Every option of the llms_txt configuration, with its default value.
+description: 'Configure the LLMs.txt Bundle: the header of the file, where it is dumped and how it is served.'
 sidebar:
     order: 2
 ---
 
+Only the `title` needs a value. The [configuration reference](/reference/configuration/) lists every option, with its
+type and default.
+
+## The header of the file
+
 ```yaml
 # config/packages/llms_txt.yaml
 llms_txt:
-    # The H1 of the file, the name of the site (required, unless a listener sets it), e.g. 'SILARHI'
-    title: null
-    # A short summary, rendered as a blockquote, e.g. 'Agence de développement Web PHP à Toulouse.'
-    summary: null
+    # The H1 of the file, the name of the site (required, unless a listener sets it)
+    title: 'Acme'
+    # A short summary, rendered as a blockquote
+    summary: 'Hiking and camping gear, shipped from Lyon.'
     # Free Markdown rendered after the summary: paragraphs, lists, anything but headings
-    details: null
-    # The section of the routes carrying an "llms_txt" option without one of their own
-    route_section: 'Pages'
+    details: |
+        Prices include VAT. Orders ship within 48 hours.
+```
+
+An [event listener](/guides/event-listener/) can set them instead, from the database for instance.
+
+## Serving
+
+```yaml
+# config/packages/llms_txt.yaml
+llms_txt:
     # Where llms-txt:dump writes the file, and where the controller looks for it first
     dump_directory: '%kernel.project_dir%/public'
     # "text/markdown" is more accurate, but browsers download it instead of showing it
     content_type: 'text/plain; charset=UTF-8'
     # Cache-Control max-age of the controller responses, in seconds
     max_age: 3600
-    full:
-        # Serves /llms-full.txt (404 otherwise) and dumps it with llms.txt: the pages whose links have a "content"
-        enabled: false
-    markdown_versions:
-        # The routes whose "_format" requirement lists "md" answer Markdown to an Accept header preferring it,
-        # and link to it. Registers the "md" format, and stops Twig from escaping HTML in *.md.twig
-        enabled: false
-    discovery:
-        # Adds the file to the Link header of the HTML pages, through WebLink: needs symfony/web-link
-        link_header: false
-        # The relation of the Link header and of the llms_txt_link() tag
-        rel: 'llms-txt'
 ```
+
+See [serving the file](/guides/serving/).
+
+## Features to enable
+
+| Option                        | Guide                                           |
+| ----------------------------- | ----------------------------------------------- |
+| `full: true`                  | [llms-full.txt](/guides/llms-full/)             |
+| `markdown_versions: true`     | [Markdown versions](/guides/markdown-versions/) |
+| `discovery.link_header: true` | [Discovery](/guides/discovery/)                 |
+| `route_section`               | [Route options](/guides/route-options/)         |

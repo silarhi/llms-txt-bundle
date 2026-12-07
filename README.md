@@ -128,7 +128,7 @@ public function contact(): Response
 
 Everything else is on **[llms-txt-bundle.silarhi.dev](https://llms-txt-bundle.silarhi.dev)**:
 
-- [Installation](https://llms-txt-bundle.silarhi.dev/getting-started/installation/) and [configuration reference](https://llms-txt-bundle.silarhi.dev/getting-started/configuration/)
+- [Installation](https://llms-txt-bundle.silarhi.dev/getting-started/installation/) and [configuration reference](https://llms-txt-bundle.silarhi.dev/reference/configuration/)
 - Adding links: [link providers](https://llms-txt-bundle.silarhi.dev/guides/link-providers/), [event listeners](https://llms-txt-bundle.silarhi.dev/guides/event-listener/), [generators](https://llms-txt-bundle.silarhi.dev/guides/generators/) for large sections, [route options](https://llms-txt-bundle.silarhi.dev/guides/route-options/)
 - [llms-full.txt](https://llms-txt-bundle.silarhi.dev/guides/llms-full/) and [Markdown versions](https://llms-txt-bundle.silarhi.dev/guides/markdown-versions/) of the pages
 - [Serving the file](https://llms-txt-bundle.silarhi.dev/guides/serving/), on the fly or dumped, and [checking it](https://llms-txt-bundle.silarhi.dev/guides/debug/)

@@ -5,6 +5,10 @@ sidebar:
     order: 6
 ---
 
+:::note[Added in 1.5]
+The `markdown_versions` option.
+:::
+
 An agent reads Markdown better than HTML. A route whose `_format` requirement lists `md` has a Markdown version,
 rendered by its action from a template of its own: the bundle does not convert HTML.
 
@@ -15,10 +19,22 @@ llms_txt:
 ```
 
 ```php
-#[Route('/blog/{slug}.{_format}', name: 'post_show', format: 'html', requirements: ['_format' => 'html|md'])]
-public function show(Request $request, Post $post): Response
+// src/Controller/PostController.php
+namespace App\Controller;
+
+use App\Entity\Post;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+final class PostController extends AbstractController
 {
-    return $this->render('post/show.' . $request->getRequestFormat() . '.twig', ['post' => $post]);
+    #[Route('/blog/{slug}.{_format}', name: 'post_show', format: 'html', requirements: ['_format' => 'html|md'])]
+    public function show(Request $request, Post $post): Response
+    {
+        return $this->render('post/show.' . $request->getRequestFormat() . '.twig', ['post' => $post]);
+    }
 }
 ```
 
@@ -32,11 +48,11 @@ public function show(Request $request, Post $post): Response
 `format: 'html'` is the default `_format`. The bundle registers the `md` request format, served as
 `text/markdown; charset=UTF-8`, and the action answers Markdown:
 
-- **at `/blog/first-post.md`**: the `{_format}` of the path is `md`;
-- **at `/blog/first-post`**, to an `Accept` header preferring `text/markdown` to `text/html`, e.g.
+- **at `/blog/choosing-a-tent.md`**: the `{_format}` of the path is `md`;
+- **at `/blog/choosing-a-tent`**, to an `Accept` header preferring `text/markdown` to `text/html`, e.g.
   `Accept: text/markdown, text/html;q=0.9`. A browser, which asks for `text/html` first, still gets the HTML page.
 
-The requirement must name `md` as one of its alternatives (`html|md`, `(md|html)`): a pattern which merely matches it,
+The requirement must name `md` as one of its alternatives (`html|md`, `(md|html)`): a pattern which only matches it,
 such as `[a-z]+`, does not opt in, its action would get the Markdown requests without a Markdown template.
 
 ## Accept-only pages
@@ -45,7 +61,13 @@ Without `{_format}` in the path, the `Accept` header is the only way to the Mark
 the suffix.
 
 ```php
+// src/Controller/FaqController.php
+// ...
 #[Route('/faq', name: 'faq', format: 'html', requirements: ['_format' => 'html|md'])]
+public function faq(Request $request): Response
+{
+    return $this->render('faq.' . $request->getRequestFormat() . '.twig');
+}
 ```
 
 The router ignores a requirement on a variable which is not in the path: it only tells the bundle that `/faq` has a
@@ -66,7 +88,7 @@ of [twig/markdown-extra](https://twig.symfony.com/doc/3.x/filters/html_to_markdo
 - The responses of these routes carry `Vary: Accept`: one URL answers HTML or Markdown, a cache keeps both.
 - The HTML page links to its Markdown version in its `Link` header, through
   [WebLink](https://symfony.com/doc/current/web_link.html) (needs `symfony/web-link`):
-  `<https://example.com/blog/first-post.md>; rel="alternate"; type="text/markdown"`. An Accept-only page links to
+  `<https://example.com/blog/choosing-a-tent.md>; rel="alternate"; type="text/markdown"`. An Accept-only page links to
   itself.
 
 ## In llms.txt

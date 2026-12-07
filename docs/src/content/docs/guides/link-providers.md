@@ -5,10 +5,19 @@ sidebar:
     order: 1
 ---
 
+:::note[Added in 1.5]
+Before 1.5, add links from an [event listener](/guides/event-listener/).
+:::
+
 A link provider is a method returning the links of one section. The `#[AsLlmsTxtLinkProvider]` attribute registers it,
 the way `#[AsEventListener]` registers a listener:
 
 ```php
+// src/Llms/CatalogLinks.php
+namespace App\Llms;
+
+use App\Repository\CategoryRepository;
+use App\Repository\ProductRepository;
 use Silarhi\LlmsTxtBundle\Attribute\AsLlmsTxtLinkProvider;
 use Silarhi\LlmsTxtBundle\Model\Link;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -43,7 +52,7 @@ final readonly class CatalogLinks
     #[AsLlmsTxtLinkProvider(section: 'Categories', priority: 10)]
     public function categories(): iterable
     {
-        // …
+        // ...
     }
 }
 ```
@@ -53,6 +62,12 @@ single provider can carry the attribute on its class instead: the provider is th
 one `method` names.
 
 ```php
+// src/Llms/BlogLinks.php
+namespace App\Llms;
+
+use Silarhi\LlmsTxtBundle\Attribute\AsLlmsTxtLinkProvider;
+use Silarhi\LlmsTxtBundle\Model\Link;
+
 #[AsLlmsTxtLinkProvider(section: 'Blog')]
 final readonly class BlogLinks
 {
@@ -61,18 +76,15 @@ final readonly class BlogLinks
      */
     public function __invoke(): iterable
     {
-        // …
+        // ...
     }
 }
 ```
 
 ## Options
 
-| Option     | Default      | Description                                                                  |
-| ---------- | ------------ | ---------------------------------------------------------------------------- |
-| `section`  | _(required)_ | The H2 section of the links.                                                 |
-| `method`   | `__invoke`   | On a class, the method returning the links. Ignored on a method.             |
-| `priority` | `0`          | The priority of the `LlmsTxtPopulateEvent` listener that calls the provider. |
+The attribute takes a `section`, the H2 of the links, and optionally a `method` (on a class) and a `priority`: see the
+[attribute reference](/reference/attributes/#asllmstxtlinkprovider).
 
 The method takes no argument and returns an iterable of `Link`: an array, or a generator to
 [keep the memory flat](/guides/generators/). A link can carry the Markdown of its page, for
@@ -103,6 +115,10 @@ An invalid tag (no `section`, a method that is not public) fails when the contai
 anything but an iterable fails the requests of the file, both with an `InvalidLinkProviderException`.
 
 ## Static analysis
+
+:::note[Added in 1.5.1]
+The usage provider of `shipmonk.neon`.
+:::
 
 [shipmonk/dead-code-detector](https://github.com/shipmonk-rnd/dead-code-detector) cannot see that the bundle calls the
 providers: it reports them as dead code. Include the bundle's usage provider, which keeps the methods carrying the

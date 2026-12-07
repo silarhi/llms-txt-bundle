@@ -1,0 +1,91 @@
+---
+title: Attributes and route option
+description: The AsLlmsTxtLinkProvider attribute, the llms_txt.link_provider tag and the llms_txt route option.
+sidebar:
+    order: 2
+---
+
+import Since from '@silarhi/docs-kit/components/Since.astro'
+
+## `#[AsLlmsTxtLinkProvider]`
+
+<Since version="1.5" />
+
+`Silarhi\LlmsTxtBundle\Attribute\AsLlmsTxtLinkProvider` registers a method returning the links of a section: see
+[link providers](/guides/link-providers/). It goes on a public method, or on a class for its `__invoke()` method (or
+the one `method` names), and is repeatable.
+
+| Argument   | Type      | Default | Description                                                                                                                      |
+| ---------- | --------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `section`  | `string`  |         | The H2 section of the links. Required                                                                                            |
+| `method`   | `?string` | `null`  | On a class, the method returning the links; `null` for `__invoke`. Ignored on a method                                           |
+| `priority` | `int`     | `0`     | The priority of the `LlmsTxtPopulateEvent` listener calling the provider: providers and listeners share one order, highest first |
+
+The method takes no argument and returns an iterable of `Link`. It can be static: the service is not built then.
+
+### The `llms_txt.link_provider` tag
+
+With autoconfiguration, the attribute adds the `llms_txt.link_provider` tag (`LinkProviderPass::TAG`). A service can
+carry it without the attribute:
+
+| Attribute  | Type     | Default    | Description                           |
+| ---------- | -------- | ---------- | ------------------------------------- |
+| `section`  | `string` |            | The H2 section of the links. Required |
+| `method`   | `string` | `__invoke` | The public method returning the links |
+| `priority` | `int`    | `0`        | The priority of the listener          |
+
+```yaml
+# config/services.yaml
+services:
+    App\Llms\CatalogLinks:
+        tags:
+            - { name: llms_txt.link_provider, section: Products, method: products }
+```
+
+An `InvalidLinkProviderException` reports a tag without `section`, a method that is not public or does not exist, or
+a `priority` that is not an integer, when the container builds; and a provider returning anything but an iterable,
+when the file is built.
+
+## The `llms_txt` route option
+
+A route carrying the `llms_txt` option joins the file: see [route options](/guides/route-options/). The option is a
+`LlmsTxtEntry`, its array form, or `false` to keep the route out.
+
+### `LlmsTxtEntry`
+
+<Since version="1.2" />
+
+`Silarhi\LlmsTxtBundle\Routing\LlmsTxtEntry`, for the `options` of a `#[Route]` attribute:
+
+| Argument      | Type      | Default | Description                                                                                                                                                                                                                                       |
+| ------------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`       | `string`  |         | The text of the link. Required, not empty                                                                                                                                                                                                         |
+| `description` | `?string` | `null`  | Rendered after the link                                                                                                                                                                                                                           |
+| `section`     | `?string` | `null`  | The H2 section of the link; `null` for `llms_txt.route_section`. Not empty                                                                                                                                                                        |
+| `markdown`    | `?bool`   | `null`  | <Since version="1.5" /> `true` links to the `.md` URL of the page, `false` to the HTML page; `null` to the `.md` URL when [`markdown_versions`](/guides/markdown-versions/) is enabled, the path has a `{_format}` and its requirement lists `md` |
+
+An empty title or section throws an `InvalidRouteOptionException` when the routes load.
+
+### Array form
+
+The routes YAML or XML declare take the same keys as an array: `title`, `description`, `section`, `markdown`
+
+<Since version="1.5" />. `LlmsTxtEntry::fromArray()` reads it when the file is built: an unknown key, a missing title or
+a value of the wrong type throws an `InvalidRouteOptionException` then.
+
+```yaml
+# config/routes.yaml
+terms:
+    path: /terms
+    controller: App\Controller\TermsController
+    options:
+        llms_txt: { title: Terms of use, section: Optional }
+```
+
+### Errors
+
+`InvalidRouteOptionException` also reports, when the file is built:
+
+- a route whose option is neither a `LlmsTxtEntry`, an array nor `false`;
+- a route with mandatory parameters: add its URLs from a link provider instead;
+- `markdown: true` on a route whose path has no `{_format}`.

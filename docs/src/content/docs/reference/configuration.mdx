@@ -1,0 +1,85 @@
+---
+title: Configuration
+description: Every option of the llms_txt configuration, with its type and default value.
+sidebar:
+    order: 1
+---
+
+import Since from '@silarhi/docs-kit/components/Since.astro'
+
+The bundle reads its configuration under the `llms_txt` key. Only `title` needs a value, unless a
+[listener](/guides/event-listener/) sets it.
+
+## Default configuration
+
+```yaml
+# config/packages/llms_txt.yaml
+llms_txt:
+    title: null
+    summary: null
+    details: null
+    route_section: 'Pages'
+    dump_directory: '%kernel.project_dir%/public'
+    content_type: 'text/plain; charset=UTF-8'
+    max_age: 3600
+    full:
+        enabled: false
+    markdown_versions:
+        enabled: false
+    discovery:
+        link_header: false
+        rel: 'llms-txt'
+```
+
+Run `php bin/console config:dump-reference llms_txt` to print it from your installed version.
+
+## `llms_txt`
+
+| Option              | Type      | Default                         | Description                                                                                                                                                     |
+| ------------------- | --------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`             | `?string` | `null`                          | The H1 of the file, the name of the site. Required, unless a `LlmsTxtPopulateEvent` listener sets it: without it, the file fails with a `MissingTitleException` |
+| `summary`           | `?string` | `null`                          | A short summary of the site, rendered as a blockquote                                                                                                           |
+| `details`           | `?string` | `null`                          | Free Markdown rendered after the summary: paragraphs, lists, anything but headings                                                                              |
+| `route_section`     | `string`  | `'Pages'`                       | The section of the routes carrying an `llms_txt` option without a `section` of their own. Cannot be empty                                                       |
+| `dump_directory`    | `string`  | `'%kernel.project_dir%/public'` | Where `llms-txt:dump` writes the files, and where the controller looks for them before building them on the fly. Cannot be empty                                |
+| `content_type`      | `string`  | `'text/plain; charset=UTF-8'`   | The `Content-Type` the controller serves. `text/markdown` is more accurate, but browsers download it instead of showing it                                      |
+| `max_age`           | `int`     | `3600`                          | The `Cache-Control` `max-age` of the controller responses, in seconds. `0` or more                                                                              |
+| `full`              | `array`   |                                 | <Since version="1.5" /> [`llms-full.txt`](/guides/llms-full/): see [`full`](#llms_txtfull)                                                                      |
+| `markdown_versions` | `array`   |                                 | <Since version="1.5" /> The [Markdown versions](/guides/markdown-versions/) of the pages: see [`markdown_versions`](#llms_txtmarkdown_versions)                 |
+| `discovery`         | `array`   |                                 | The `Link` header advertising the file: see [`discovery`](#llms_txtdiscovery)                                                                                   |
+
+## `llms_txt.full`
+
+<Since version="1.5" />
+
+`full: true` is short for `full: { enabled: true }`.
+
+| Option    | Type   | Default | Description                                                                                                                         |
+| --------- | ------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled` | `bool` | `false` | Serves `/llms-full.txt` (`404` otherwise), and `llms-txt:dump` writes it next to `llms.txt`: the pages whose links have a `content` |
+
+## `llms_txt.markdown_versions`
+
+<Since version="1.5" />
+
+`markdown_versions: true` is short for `markdown_versions: { enabled: true }`.
+
+| Option    | Type   | Default | Description                                                                                                                                                                                                               |
+| --------- | ------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled` | `bool` | `false` | The routes whose `_format` requirement lists `md` answer Markdown at their `.md` URL and to an `Accept` header preferring it, and link to it. Registers the `md` format, and stops Twig from escaping HTML in `*.md.twig` |
+
+## `llms_txt.discovery`
+
+| Option        | Type     | Default      | Description                                                                                                              |
+| ------------- | -------- | ------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `link_header` | `bool`   | `false`      | Adds the file to the `Link` header of the HTML pages, through WebLink. Needs `symfony/web-link` and `framework.web_link` |
+| `rel`         | `string` | `'llms-txt'` | The relation of the `Link` header and of the tag `llms_txt_link()` renders. Cannot be empty                              |
+
+## Errors
+
+The container fails to build when the configuration cannot work:
+
+| Exception                       | When                                                                                                                   |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `InvalidConfigurationException` | An option of the wrong type, an empty `route_section`, `dump_directory`, `content_type` or `rel`, a negative `max_age` |
+| `LogicException`                | `discovery.link_header` is `true` without WebLink (`symfony/web-link`, `framework.web_link`)                           |
