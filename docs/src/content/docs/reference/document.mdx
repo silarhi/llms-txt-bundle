@@ -1,0 +1,63 @@
+---
+title: Event and document
+description: LlmsTxtPopulateEvent and the Document, Section and Link classes its listeners fill.
+sidebar:
+    order: 3
+---
+
+import Since from '@silarhi/docs-kit/components/Since.astro'
+
+## `LlmsTxtPopulateEvent`
+
+`Silarhi\LlmsTxtBundle\Event\LlmsTxtPopulateEvent` is dispatched each time the file is built, on the fly or by
+`llms-txt:dump`: its listeners add the links. `getDocument()` returns the `Document` being built.
+
+| Listener                              | Priority                                               |
+| ------------------------------------- | ------------------------------------------------------ |
+| The route options (`llms_txt` option) | `128`                                                  |
+| Each link provider                    | The `priority` of its attribute or tag, `0` by default |
+| Your listeners                        | Their own, `0` by default                              |
+
+See [event listeners](/guides/event-listener/).
+
+## `Document`
+
+`Silarhi\LlmsTxtBundle\Model\Document` is the content of the file: an H1 title, a blockquote summary, free Markdown
+details, then H2 sections of links. The setters return the document.
+
+| Method                                                                              | Description                                                                                            |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `getTitle()`, `setTitle(?string)`                                                   | The H1, `llms_txt.title` by default                                                                    |
+| `getSummary()`, `setSummary(?string)`                                               | The blockquote, `llms_txt.summary` by default                                                          |
+| `getDetails()`, `setDetails(?string)`                                               | The Markdown after the summary, `llms_txt.details` by default                                          |
+| `section(string $name): Section`                                                    | The section of this name, created on first use                                                         |
+| `addLink(string $section, string $url, string $title, ?string $description = null)` | Adds one link to a section                                                                             |
+| `addLinks(string $section, iterable $links)`                                        | Adds an iterable of `Link`, read only when the file is rendered: see [generators](/guides/generators/) |
+| `getSections(): list<Section>`                                                      | The sections, in the order of their first use                                                          |
+
+Sections keep the order of their first use; the renderers write `Optional` last and leave out the sections without
+links. A document without a title fails with a `MissingTitleException` before anything is rendered.
+
+## `Section`
+
+`Silarhi\LlmsTxtBundle\Model\Section` is an H2 section of links.
+
+| Member                      | Description                                                                                                  |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `Section::OPTIONAL`         | `'Optional'`: the section the spec lets readers skip when they need a shorter context                        |
+| `getName(): string`         | The H2                                                                                                       |
+| `isOptional(): bool`        | Whether it is the `Optional` section                                                                         |
+| `addLink(Link $link)`       | Adds one link                                                                                                |
+| `addLinks(iterable $links)` | Adds links read when the section is rendered. A generator can be read once: the section can be rendered once |
+| `getLinks(): Generator`     | The links, in the order they were added                                                                      |
+
+## `Link`
+
+`Silarhi\LlmsTxtBundle\Model\Link` is one `- [title](url): description` line, readonly.
+
+| Argument      | Type                        | Default | Description                                                                                                                                                                                           |
+| ------------- | --------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `url`         | `string`                    |         | The URL, absolute in practice: see [the host of the URLs](/guides/serving/#the-host-of-the-urls)                                                                                                      |
+| `title`       | `string`                    |         | The text of the link                                                                                                                                                                                  |
+| `description` | `?string`                   | `null`  | Rendered after the link                                                                                                                                                                               |
+| `content`     | `string`, `Closure`, `null` | `null`  | <Since version="1.5" /> The Markdown of the page, for [`llms-full.txt`](/guides/llms-full/) only. A closure returns a string or an iterable of strings, and is only called when that file is rendered |

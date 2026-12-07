@@ -1,0 +1,53 @@
+---
+title: Routes and Twig functions
+description: The routes serving llms.txt and llms-full.txt, their responses, and the llms_txt_url() and llms_txt_link() Twig functions.
+sidebar:
+    order: 6
+---
+
+import Since from '@silarhi/docs-kit/components/Since.astro'
+
+## Routes
+
+`@LlmsTxtBundle/config/routes.php` declares both routes; the Flex recipe imports it.
+
+```yaml
+# config/routes/llms_txt.yaml
+llms_txt:
+    resource: '@LlmsTxtBundle/config/routes.php'
+```
+
+| Name            | Path             | Methods       | Controller                                                                       |
+| --------------- | ---------------- | ------------- | -------------------------------------------------------------------------------- |
+| `llms_txt`      | `/llms.txt`      | `GET`, `HEAD` | `llms_txt.controller`                                                            |
+| `llms_txt_full` | `/llms-full.txt` | `GET`, `HEAD` | `llms_txt.full_controller` <Since version="1.5" />: `404` without `full.enabled` |
+
+## Responses
+
+Both controllers serve the dumped file when `llms_txt.dump_directory` holds one, and build it on the fly otherwise.
+See [serving the file](/guides/serving/).
+
+| Header                   | Value                                                                                                            |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `Content-Type`           | `llms_txt.content_type`, `text/plain; charset=UTF-8` by default                                                  |
+| `Cache-Control`          | `public`, `max-age` of `llms_txt.max_age`                                                                        |
+| `ETag`                   | A hash of the file: a matching `If-None-Match` gets a `304 Not Modified`. <Since version="1.1" /> On the fly too |
+| `Content-Length`         | The size of the file. <Since version="1.1" /> On the fly too                                                     |
+| `Last-Modified`          | The modification time of the dumped file, when it is served                                                      |
+| `X-Content-Type-Options` | <Since version="1.4" /> `nosniff`                                                                                |
+
+## Twig functions
+
+The bundle registers them when `twig/twig` is installed. Both use the `llms_txt` route when it is imported, and
+`/llms.txt` at the root of the site otherwise. See [discovery](/guides/discovery/).
+
+| Function                         | Returns                                                                                                            |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `llms_txt_url()`                 | The absolute URL of `llms.txt`                                                                                     |
+| `llms_txt_link(attributes = {})` | A `<link>` tag: `rel` (`llms_txt.discovery.rel`) and `href`, then the attributes you pass, which can override both |
+
+```twig
+{# templates/base.html.twig #}
+{{ llms_txt_link({type: 'text/markdown', title: 'LLMs.txt'}) }}
+{# <link rel="llms-txt" href="https://example.com/llms.txt" type="text/markdown" title="LLMs.txt"> #}
+```

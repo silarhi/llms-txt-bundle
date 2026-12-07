@@ -1,0 +1,63 @@
+---
+title: Console commands
+description: The arguments and options of the llms-txt:dump and debug:llms-txt commands.
+sidebar:
+    order: 5
+---
+
+import Since from '@silarhi/docs-kit/components/Since.astro'
+
+Both commands need `symfony/console`.
+
+## `llms-txt:dump`
+
+Dumps `llms.txt`, and `llms-full.txt` when [`full.enabled`](/reference/configuration/#llms_txtfull) is `true`. Each file
+is written to a temporary file next to it, then renamed: a web server never serves a half written file. See
+[serving the file](/guides/serving/#dumped).
+
+```bash
+php bin/console llms-txt:dump [<target>] [--base-url=BASE-URL]
+```
+
+| Argument or option | Default                        | Description                                                                                           |
+| ------------------ | ------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `target`           | `llms_txt.dump_directory`      | The directory to dump the files into, created when missing                                            |
+| `--base-url`       | `framework.router.default_uri` | The base URL of the absolute URLs, e.g. `https://example.com`: sets the request context of the router |
+
+```text
+ [OK] Dumped "/var/www/app/public/llms.txt", "/var/www/app/public/llms-full.txt".
+```
+
+It fails with a `MissingTitleException` when the document has no title, before writing anything, and with an
+`InvalidArgumentException` on a `--base-url` that is not absolute.
+
+## `debug:llms-txt`
+
+<Since version="1.5" />
+
+Builds the document like a request of the file does, every listener and link provider included, then lists the
+sources, the sections, the sizes and the dumped files, and checks the links. See
+[checking the file](/guides/debug/).
+
+```bash
+php bin/console debug:llms-txt [--max-size=MAX-SIZE] [--strict] [--format=FORMAT]
+```
+
+| Option       | Default   | Description                                                                       |
+| ------------ | --------- | --------------------------------------------------------------------------------- |
+| `--max-size` | `1048576` | The size `llms.txt` should stay under, in bytes: `DebugCommand::DEFAULT_MAX_SIZE` |
+| `--strict`   |           | Exits with `1` when a check finds a problem, for a CI                             |
+| `--format`   | `txt`     | `txt`, or `json` for a machine                                                    |
+
+With `--format=json`, the output is an object with these keys:
+
+| Key         | Content                                                                                                                |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `sources`   | The listeners in the order they run: `priority`, `kind` (`route options`, `provider` or `listener`), `name`, `section` |
+| `sections`  | The sections in the order of the file: `name`, `links`                                                                 |
+| `links`     | The number of links                                                                                                    |
+| `pages`     | The number of links with a content, for `llms-full.txt`                                                                |
+| `size`      | The size of `llms.txt` in bytes, `null` without a title                                                                |
+| `full_size` | The size of `llms-full.txt`, `null` when disabled or without a title                                                   |
+| `files`     | The dumped files: `path`, `size`, `modified` (`null` when not dumped)                                                  |
+| `warnings`  | The problems found, as sentences                                                                                       |
