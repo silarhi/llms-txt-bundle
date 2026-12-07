@@ -5,6 +5,10 @@ sidebar:
     order: 9
 ---
 
+:::note[Added in 1.5]
+The `debug:llms-txt` command.
+:::
+
 ```bash
 php bin/console debug:llms-txt
 ```
@@ -39,3 +43,5 @@ php bin/console debug:llms-txt --strict                # fails on a warning
 php bin/console debug:llms-txt --max-size=524288       # warns past 512 KiB
 php bin/console debug:llms-txt --format=json           # sources, sections, sizes, files and warnings
 ```
+
+The [command reference](/reference/commands/#debugllms-txt) describes the JSON output.
