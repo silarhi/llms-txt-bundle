@@ -50,8 +50,10 @@ final readonly class Dumper implements DumperInterface
         try {
             $this->write($temporary, $chunks);
 
-            // tempnam() makes the file readable by its owner only: keep the permissions of the previous file
-            $this->filesystem->chmod($temporary, is_file($path) ? fileperms($path) & 0o7777 : 0o666 & ~umask());
+            // tempnam() makes the file readable by its owner only: keep the permissions of the previous file, if any
+            // and readable
+            $permissions = is_file($path) ? fileperms($path) : false;
+            $this->filesystem->chmod($temporary, false !== $permissions ? $permissions & 0o7777 : 0o666 & ~umask());
             $this->filesystem->rename($temporary, $path, true);
         } finally {
             $this->filesystem->remove($temporary);
