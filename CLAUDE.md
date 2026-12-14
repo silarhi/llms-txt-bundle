@@ -94,7 +94,8 @@ composer normalize
 - Uses **Laminas CI Matrix Action** (`.github/workflows/continuous-integration.yml`)
 - PHPStan runs in the matrix (lowest PHP, latest dependencies) and on the latest PHP ("PHPStan on the latest PHP" in `.laminas-ci.json`): ignore an error inline with `@phpstan-ignore`, or in `phpstan.neon` with `reportUnmatched: false` when only one of the two setups reports it
 - Configured extensions: `pcov`
-- Ignores PHP platform requirements for PHP 8.4+ (future versions)
+- Ignores PHP platform requirements for PHP 8.4, 8.5 and 8.6 (`ignore_php_platform_requirements`); PHPUnit is
+  excluded on 8.6, README Linting everywhere
 - Additional checks (`.laminas-ci.json`), on lowest PHP with latest dependencies:
   `composer validate --strict && composer normalize --dry-run --diff`, and "PHPUnit without the bundle dependencies":
   it removes `symfony/framework-bundle`, `symfony/twig-bundle` and `symfony/dependency-injection`, then runs the `unit`
@@ -199,7 +200,7 @@ All implement `LlmsTxtExceptionInterface`.
 
 ## API Documentation
 
-**Always update documentation when adding or modifying public API**: the event, the models, the services and their
+Update the documentation when adding or modifying public API: the event, the models, the services and their
 interfaces, configuration options, the route option, Twig functions, the controller route.
 
 1. **`docs/`** — the documentation site (llms-txt-bundle.silarhi.dev): usage guides, configuration reference. Keep
@@ -207,7 +208,8 @@ interfaces, configuration options, the route option, Twig functions, the control
 2. **`CLAUDE.md`** — Repository Structure, Architecture Notes, Domain Exceptions.
 3. **PHPDoc blocks** — accurate `@param`, `@return` and `@throws` on interfaces and services.
 4. **`CHANGELOG.md`** — an entry in the top section, titled with the next release, never a bare `[Unreleased]`
-   section: the next minor (e.g. `[1.3.0] - Unreleased`), or the next major for a BC break. Follow
+   section: the next minor (`## [X.Y.Z] - Unreleased`, link `[X.Y.Z]: …/compare/vA.B.C...HEAD`), or the next major
+   for a BC break. Follow
    [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) sections (Added, Changed, Deprecated, Removed, Fixed,
    Security). When tagging the release, replace `Unreleased` with the release date and `HEAD` in its compare link with
    the tag. Prefix breaking changes with **BC break:**. Skip dependency bumps, CI and tooling changes.
