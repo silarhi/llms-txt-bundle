@@ -13,8 +13,8 @@ interfaces, configuration options, the route option, Twig functions, the control
 
 1. **`docs/`** — the documentation site (llms-txt-bundle.silarhi.dev): usage guides, configuration reference. Keep
    `README.md` short: update its features list or quick start only when they change.
-2. **`CLAUDE.md`** — Repository Structure, Architecture Notes, Domain Exceptions.
-   (Architecture Notes and Domain Exceptions now live in the `.claude/rules/` topic files.)
+2. **`CLAUDE.md`** — Repository Structure. Architecture notes and Domain Exceptions go in their topic rule file
+   (`.claude/rules/`, see the Topic Rules table).
 3. **PHPDoc blocks** — accurate `@param`, `@return` and `@throws` on interfaces and services.
 4. **`CHANGELOG.md`** — an entry in the top section, titled with the next release, never a bare `[Unreleased]`
    section: the next minor (`## [X.Y.Z] - Unreleased`, link `[X.Y.Z]: …/compare/vA.B.C...HEAD`), or the next major
